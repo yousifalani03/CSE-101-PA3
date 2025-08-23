@@ -2,8 +2,8 @@ from copy import deepcopy
 import math
 import numpy as np
 
-## Name:
-## PID:
+## Name: Yousif Alani
+## PID: A18562674
 
 #######################################################
 ##############       QUESTION 1 HERE   ################
@@ -59,17 +59,59 @@ def myCount(L):
 ##############       QUESTION 2 HERE   ##################
 #########################################################
 def mySimplexLP(A, B, C):
-  '''
-    Todo: Implement the Simplex algorithm.
+    m = len(A)
+    n = len(C)
 
-    Input:
-        A: an m x n array of integers
-        B: an m-item list of integers
-        C: an n-item list of integers
-    
-    return:
-        optimal: array of length n with optimal values for x1, ..., xn
-        slack: array of length m with slack variable values for s1, ..., sm
-        value: objective value of the optimal solution
-  
-  '''
+    # build tableau with slack vars
+    tab = []
+    for r in range(m):
+        tab.append(A[r][:] + [0]*m + [B[r]])
+        tab[r][n+r] = 1  # slack identity
+
+    # objective row (neg C for max)
+    tab.append([-c for c in C] + [0]*m + [0])
+
+    # pivot until done
+    while True:
+        # pick entering var (most negative in obj row)
+        last = tab[-1]
+        col = min(range(len(last)-1), key=lambda j: last[j])
+        if last[col] >= 0:
+            break  # done, no neg cost
+
+        # pick leaving var (min ratio test)
+        ratios = []
+        for i in range(m):
+            if tab[i][col] > 0:
+                ratios.append((tab[i][-1]/tab[i][col], i))
+        if not ratios:
+            break  # unbounded
+
+        _, row = min(ratios)
+        pivot = tab[row][col]
+
+        # normalize pivot row
+        tab[row] = [v/pivot for v in tab[row]]
+
+        # kill other entries in col
+        for i in range(len(tab)):
+            if i != row:
+                factor = tab[i][col]
+                tab[i] = [tab[i][j] - factor*tab[row][j] for j in range(len(tab[i]))]
+
+    # pull results
+    xVals = [0]*n
+    slackVals = [0]*m
+    for j in range(n):
+        colVals = [tab[i][j] for i in range(m)]
+        if colVals.count(1) == 1 and colVals.count(0) == m-1:
+            row = colVals.index(1)
+            xVals[j] = tab[row][-1]
+    for j in range(m):
+        colVals = [tab[i][n+j] for i in range(m)]
+        if colVals.count(1) == 1 and colVals.count(0) == m-1:
+            row = colVals.index(1)
+            slackVals[j] = tab[row][-1]
+
+    bestVal = tab[-1][-1]
+    return xVals, slackVals, bestVal
