@@ -107,11 +107,13 @@ def mySimplexLP(A, B, C):
         if colVals.count(1) == 1 and colVals.count(0) == m-1:
             row = colVals.index(1)
             xVals[j] = tab[row][-1]
-    for j in range(m):
-        colVals = [tab[i][n+j] for i in range(m)]
-        if colVals.count(1) == 1 and colVals.count(0) == m-1:
-            row = colVals.index(1)
-            slackVals[j] = tab[row][-1]
+
+    # compute slack as B - A*x (instead of reading from tableau directly)
+    for i in range(m):
+        val = B[i]
+        for j in range(n):
+            val -= A[i][j] * xVals[j]
+        slackVals[i] = val
 
     bestVal = tab[-1][-1]
     return xVals, slackVals, bestVal
