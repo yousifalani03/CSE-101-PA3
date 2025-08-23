@@ -9,19 +9,50 @@ import numpy as np
 ##############       QUESTION 1 HERE   ################
 #######################################################
 def myCount(L):
+    n = len(L)
+    if n <= 1:
+        return 0, L[:]
 
-  '''
-    Todo: Write an algorithm that solves the counting inversion problem.
+    # set up stacks for splitting
+    work = [(L,)]
+    results = {}
 
-    Input:
-        List[int] L: a non-empty array of distinct integers
-        
-    Output:
-        (inversions, sortedArray): A pair of the following elements in the exact order:
-        inversions: number of inversions in L - int  
-        sortedArray: a sorted array containing the elements of L - List[int]
-    
-  '''
+    # do recursive split manually using stack
+    while work:
+        piece = work.pop()
+        arr = piece[0]
+        if len(arr) <= 1:
+            results[id(arr)] = (0, arr[:])
+        else:
+            mid = len(arr)//2
+            left = arr[:mid]
+            right = arr[mid:]
+            # push parent back later
+            work.append(("merge", arr, left, right))
+            work.append((left,))
+            work.append((right,))
+
+        # handle merge marker
+        while work and isinstance(work[-1], tuple) and len(work[-1])>1 and work[-1][0]=="merge":
+            _, arr, left, right = work.pop()
+            leftCnt, leftSorted = results[id(left)]
+            rightCnt, rightSorted = results[id(right)]
+
+            i=j=0
+            merged=[]
+            cross=0
+            while i < len(leftSorted) and j < len(rightSorted):
+                if leftSorted[i] <= rightSorted[j]:
+                    merged.append(leftSorted[i]); i+=1
+                else:
+                    merged.append(rightSorted[j]); j+=1
+                    cross += (len(leftSorted)-i)
+            merged.extend(leftSorted[i:])
+            merged.extend(rightSorted[j:])
+
+            results[id(arr)] = (leftCnt+rightCnt+cross, merged)
+
+    return results[id(L)]
 
 
 #########################################################
